@@ -1,0 +1,74 @@
+# 拉林科納達 La Rinconada — 3D 漫步場景
+
+秘魯普諾省的金礦小鎮拉林科納達，海拔約 5,100 公尺，是世界上最高的永久聚落之一。這是一個可以在瀏覽器裡行走的 3D 場景，用真實的地形和建築資料做成，作為遊戲的原型。
+
+![從南邊高處俯瞰小鎮與冰川](screenshots/aerial.jpg)
+
+## 畫面
+
+| 晴天 | 陰天 | 飄雪 |
+|---|---|---|
+| ![晴天街景](screenshots/street-sunny.jpg) | ![陰天街景](screenshots/street-overcast.jpg) | ![飄雪街景](screenshots/street-snow.jpg) |
+
+## 線上試玩
+
+https://pondahai.github.io/la-rinconada-3d/
+
+## 怎麼開（離線）
+
+雙擊 `index.html` 就會用瀏覽器開啟。3D 引擎已內嵌在檔案裡，**不需要網路**，整個資料夾複製到別台電腦也能直接玩。
+
+## 操作
+
+| 按鍵 | 功能 |
+|---|---|
+| W A S D | 移動 |
+| 滑鼠 | 轉頭 |
+| Shift | 跑步 |
+| 空白鍵 | 跳（可以跳上一層樓的屋頂） |
+| F | 切換步行／飛行（飛行時按住空白鍵上升、C 下降） |
+| T | 切換天氣：晴天 → 陰天 → 飄雪 |
+| M | 開關小地圖（有等高線） |
+| Esc | 暫停 |
+
+## 場景內容
+
+- **地形**：小鎮周圍 6 × 6 公里的細緻地形，外圍再加上 30 公里的遠山。海拔約 5,200 公尺以上會覆蓋冰雪。
+- **建築**：開放地圖上的 4,530 棟真實房屋，再由程式在旁邊補上約 5,100 間鐵皮屋，接近空拍照裡房子一間挨著一間的密度。
+- **外觀**：銀色鐵皮屋、紅磚樓、紅漆木板樓、水泥磚樓、藍色鐵皮。屋頂有平頂、單斜和人字頂。
+- **街景**：面向道路的店家有遮雨棚和西班牙文招牌，另外有電線桿、電線和綠色人工草皮足球場。
+- **天氣**：晴天、陰天、飄雪三種，切換時會慢慢轉換。
+
+## 哪些是真實資料、哪些是推估
+
+| 內容 | 來源 |
+|---|---|
+| 地形高度 | 真實（AWS Terrain Tiles） |
+| 建築位置與輪廓、道路、水域、球場 | 真實（OpenStreetMap） |
+| 屋頂顏色 | 參考空拍外觀自行訂定的調色盤，隨機分配（非逐棟真實顏色） |
+| 樓層數、外牆材質、屋頂斜度 | 依照片推估的規則 |
+| 補上的鐵皮屋 | 程式推測位置，不是真實資料 |
+| 招牌、遮雨棚 | 自行設計，店名為一般店家類型，非真實商家 |
+
+## 授權與發行前待辦
+
+- **地圖資料** © OpenStreetMap 貢獻者，以 ODbL 授權。使用時須標示出處，畫面左上角已標示。
+- **參考照片**來自 Wikimedia Commons，只用來參考外觀和放在開始畫面：
+  - `photos/town_street.jpg`：[La Rinconada Peru.jpg](https://commons.wikimedia.org/wiki/File:La_Rinconada_Peru.jpg)，作者 Hildegard Willer，[CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)
+  - `photos/town_glacier.jpg`：[Rinconadapuno.JPG](https://commons.wikimedia.org/wiki/File:Rinconadapuno.JPG)，CC0
+  - `photos/banner.jpg`：[Rinconada Peru banner.jpg](https://commons.wikimedia.org/wiki/File:Rinconada_Peru_banner.jpg)，CC0
+- **地形資料**：[AWS Terrain Tiles](https://registry.opendata.aws/terrain-tiles/)（Mapzen 等多個開放資料來源整合）。
+- 3D 引擎 three.js（MIT 授權）已內嵌在 `index.html` 裡，發行時保留其授權聲明即可。
+
+## 檔案說明
+
+| 檔案／資料夾 | 用途 |
+|---|---|
+| `index.html` | 遊戲本體，雙擊就能開 |
+| `template.html` | 遊戲程式（不含資料和引擎），修改後執行 `build.py` 重新產生 `index.html` |
+| `build.py` | 把程式、場景資料和 3D 引擎合併成單一檔案 `index.html` |
+| `vendor/` | 3D 引擎 three.js 0.160 |
+| `data/scene.json` | 整理好的地形、建築、道路資料 |
+| `photos/` | 參考照片 |
+| `screenshots/` | README 用的截圖 |
+| `build_data.py`、`build_far.py` | 下載和整理地形、建築資料的工具程式 |

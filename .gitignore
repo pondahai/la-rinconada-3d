@@ -1,0 +1,7 @@
+sat/
+build_sat.py
+data/*.png
+data/osm.json
+data/pitch.json
+.claude/
+__pycache__/
