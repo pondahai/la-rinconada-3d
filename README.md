@@ -10,6 +10,14 @@
 |---|---|---|
 | ![晴天街景](screenshots/street-sunny.jpg) | ![陰天街景](screenshots/street-overcast.jpg) | ![飄雪街景](screenshots/street-snow.jpg) |
 
+### 積雪
+
+下雪一陣子後，地面、道路和屋頂會慢慢被雪覆蓋。
+
+| 積雪的小鎮（空拍） | 積雪的街道 |
+|---|---|
+| ![積雪的小鎮](screenshots/aerial-snow.jpg) | ![積雪的街道](screenshots/street-snow-cover.jpg) |
+
 ## 線上試玩
 
 https://pondahai.github.io/la-rinconada-3d/
