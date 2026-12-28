@@ -20,7 +20,7 @@
 
 ### 畫面改進前後
 
-左邊是最初的版本，右邊是現在的版本。各階段的對比圖在 [`screenshots/compare/`](screenshots/compare/)：[光影](screenshots/compare/1-lighting.jpg)、[雪山地面](screenshots/compare/2-mountains-ground.jpg)、[房屋](screenshots/compare/3-buildings.jpg)、[街區密度](screenshots/compare/4-town-blocks.jpg)、[市區街道](screenshots/compare/5-streets.jpg)。
+左邊是最初的版本，右邊是現在的版本。各階段的對比圖在 [`screenshots/compare/`](screenshots/compare/)：[光影](screenshots/compare/1-lighting.jpg)、[雪山地面](screenshots/compare/2-mountains-ground.jpg)、[房屋](screenshots/compare/3-buildings.jpg)、[街區密度](screenshots/compare/4-town-blocks.jpg)、[市區街道](screenshots/compare/5-streets.jpg)、[路面整平](screenshots/compare/6-level-streets.jpg)。
 
 ![改進前後對比](screenshots/compare/0-before-after.jpg)
 
@@ -62,7 +62,7 @@ https://pondahai.github.io/la-rinconada-3d/
 
 | 內容 | 來源 |
 |---|---|
-| 地形高度 | 真實（AWS Terrain Tiles）；山坡另外加上程式產生的岩石起伏，小鎮範圍不加 |
+| 地形高度 | 真實（AWS Terrain Tiles）；山坡另外加上程式產生的岩石起伏，小鎮範圍不加；市中心的車道左右整平，保留沿路的上下坡 |
 | 雪線、岩層、冰川裂隙、碎石、水窪 | 依照片推估，由程式產生 |
 | 建築位置與輪廓、道路、水域、球場 | 真實（OpenStreetMap） |
 | 屋頂顏色 | 參考空拍外觀自行訂定的調色盤，隨機分配（非逐棟真實顏色） |

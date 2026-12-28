@@ -23,7 +23,9 @@ await new Promise(r=>setTimeout(r,60));   // let the start screen appear before 
 const D = /*DATA*/null;
 const {half:H,base:BASE}=D;
 let N=D.n,G=D.grid,cell=2*H/(N-1);   // refined below (25 m survey grid → 12.5 m with rock relief)
-function hAt(x,z){let fi=(x+H)/cell,fj=(z+H)/cell;fi=Math.max(0,Math.min(N-1.001,fi));fj=Math.max(0,Math.min(N-1.001,fj));
+let patch=null;   // finer ground in the town centre, with streets levelled sideways
+function hAt(x,z){if(patch){const v=patch.at(x,z,false);if(v!==null)return v;}return hCoarse(x,z);}
+function hCoarse(x,z){let fi=(x+H)/cell,fj=(z+H)/cell;fi=Math.max(0,Math.min(N-1.001,fi));fj=Math.max(0,Math.min(N-1.001,fj));
  const i=fi|0,j=fj|0,a=fi-i,b=fj-j,g=(i,j)=>G[j*N+i];
  return (g(i,j)*(1-a)+g(i+1,j)*a)*(1-b)+(g(i,j+1)*(1-a)+g(i+1,j+1)*a)*b;}
 
@@ -372,15 +374,45 @@ vec4 nz(vec2 p){return texture2D(uNoise,p);}`)
  .replace('#include <normal_fragment_maps>','normal=normalize((viewMatrix*vec4(lN,0.)).xyz);')
  .replace('#include <aomap_fragment>','reflectedLight.indirectDiffuse*=vSA.y;reflectedLight.indirectSpecular*=vSA.y;');};
 // builds a height field as a grid of tiles that can be skipped when out of view
-function landMesh(half,n,h,light,tiles){const c=2*half/(n-1),pos=new Float32Array(n*n*3),nrm=new Float32Array(n*n*3),sa=new Float32Array(n*n*2);
+function landMesh(half,n,h,light,tiles,hole){const c=2*half/(n-1),pos=new Float32Array(n*n*3),nrm=new Float32Array(n*n*3),sa=new Float32Array(n*n*2);
  for(let j=0;j<n;j++)for(let i=0;i<n;i++){const k=j*n+i,x=-half+i*c,z=-half+j*c;pos[k*3]=x;pos[k*3+1]=h[k];pos[k*3+2]=z;
   const dx=(h[j*n+Math.min(n-1,i+1)]-h[j*n+Math.max(0,i-1)])/(2*c),dz=(h[Math.min(n-1,j+1)*n+i]-h[Math.max(0,j-1)*n+i])/(2*c),l=1/Math.hypot(dx,1,dz);nrm[k*3]=-dx*l;nrm[k*3+1]=l;nrm[k*3+2]=-dz*l;sa[k*2]=light(x,z,0);sa[k*2+1]=light(x,z,1);}
  const P=new THREE.BufferAttribute(pos,3),Nn=new THREE.BufferAttribute(nrm,3),A=new THREE.BufferAttribute(sa,2),q=(n-1)/tiles;
  for(let ty=0;ty<tiles;ty++)for(let tx=0;tx<tiles;tx++){const ix=[],box=new THREE.Box3(),v=new THREE.Vector3();
-  for(let j=Math.round(ty*q);j<Math.round((ty+1)*q);j++)for(let i=Math.round(tx*q);i<Math.round((tx+1)*q);i++){const a=j*n+i;ix.push(a,a+n,a+1,a+n,a+n+1,a+1);box.expandByPoint(v.set(pos[a*3],pos[a*3+1],pos[a*3+2]));}
+  for(let j=Math.round(ty*q);j<Math.round((ty+1)*q);j++)for(let i=Math.round(tx*q);i<Math.round((tx+1)*q);i++){if(hole&&i>=hole.I0&&i<hole.I1&&j>=hole.J0&&j<hole.J1)continue;const a=j*n+i;ix.push(a,a+n,a+1,a+n,a+n+1,a+1);box.expandByPoint(v.set(pos[a*3],pos[a*3+1],pos[a*3+2]));}
   const g=new THREE.BufferGeometry();g.setAttribute('position',P);g.setAttribute('normal',Nn);g.setAttribute('aSA',A);g.setIndex(new THREE.BufferAttribute(new Uint32Array(ix),1));box.expandByScalar(c);g.boundingBox=box;g.boundingSphere=box.getBoundingSphere(new THREE.Sphere());
   const m=new THREE.Mesh(g,landM);m.receiveShadow=true;S.add(m);}}
-landMesh(H,N,G,bakeLight(hAt,H,241),8);
+// where the mapped town is already dense enough to count as the centre
+const CX0=-530,CZ0=-440,CW=700,CH=1260,inCentre=(()=>{const c=10,w=CW/c,h=CH/c,a=new Float32Array(w*h),d=new Float32Array(w*h);for(const p of D.b){let x=0,z=0;for(const q of p){x+=q[0]/p.length;z+=q[1]/p.length;}const i=Math.floor((x-CX0)/c),j=Math.floor((z-CZ0)/c);if(i>=0&&j>=0&&i<w&&j<h)a[j*w+i]+=Math.abs(area(p));}
+ for(let j=0;j<h;j++)for(let i=0;i<w;i++){let v=0,n=0;for(let y=-2;y<=2;y++)for(let x=-2;x<=2;x++){if(i+x<0||j+y<0||i+x>=w||j+y>=h)continue;v+=a[(j+y)*w+i+x];n++;}d[j*w+i]=v/n/(c*c);}
+ return(x,z)=>{const i=Math.floor((x-CX0)/c),j=Math.floor((z-CZ0)/c);return i>=0&&j>=0&&i<w&&j<h&&d[j*w+i]>.11;};})();
+// ---------- town centre ground: 2 m grid; each street is level from side to side and keeps its climb along the way
+const landL=bakeLight(hCoarse,H,241);
+{const K=6,c=cell/K,I0=Math.ceil((CX0+H)/cell),I1=Math.floor((CX0+CW+H)/cell),J0=Math.ceil((CZ0+H)/cell),J1=Math.floor((CZ0+CH+H)/cell),w=(I1-I0)*K+1,h=(J1-J0)*K+1,x0=-H+I0*cell,z0=-H+J0*cell,base=new Float32Array(w*h),d=new Float32Array(w*h);
+ for(let j=0;j<h;j++)for(let i=0;i<w;i++)base[j*w+i]=hCoarse(x0+i*c,z0+j*c);
+ const FLAT=2.1,FADE=5.5,num=new Float64Array(w*h),den=new Float64Array(w*h),gap=new Float32Array(w*h).fill(99),lastD=new Float32Array(w*h),lastH=new Float32Array(w*h),last=new Int16Array(w*h).fill(-1);
+ const flush=k=>{if(last[k]<0)return;const e=lastD[k]*lastD[k]+.4,q=1/(e*e);num[k]+=q*lastH[k];den[k]+=q;last[k]=-1;};
+ D.r.forEach(([kind,p],ri)=>{const hw=(ROADW[kind]??2)/2;if(hw<2||kind==='pedestrian')return;const m=hw+FLAT+FADE,touched=[];
+  for(let s=0;s<p.length-1;s++){const[ax,az]=p[s],[bx,bz]=p[s+1],dx=bx-ax,dz=bz-az,L2=dx*dx+dz*dz||1,cl=(v,n)=>Math.max(0,Math.min(n-1,v));if(Math.max(ax,bx)<x0-m||Math.min(ax,bx)>x0+w*c+m||Math.max(az,bz)<z0-m||Math.min(az,bz)>z0+h*c+m)continue;
+   for(let j=cl(Math.floor((Math.min(az,bz)-m-z0)/c),h);j<=cl(Math.ceil((Math.max(az,bz)+m-z0)/c),h);j++)for(let i=cl(Math.floor((Math.min(ax,bx)-m-x0)/c),w);i<=cl(Math.ceil((Math.max(ax,bx)+m-x0)/c),w);i++){
+    const x=x0+i*c,z=z0+j*c,t=Math.max(0,Math.min(1,((x-ax)*dx+(z-az)*dz)/L2)),X=ax+dx*t,Z=az+dz*t,D0=Math.hypot(X-x,Z-z),k=j*w+i;if(D0>m)continue;
+    if(last[k]!==ri){last[k]=ri;lastD[k]=1e9;touched.push(k);}if(D0<lastD[k]){lastD[k]=D0;lastH[k]=hCoarse(X,Z);}gap[k]=Math.min(gap[k],D0-hw);}}
+  for(const k of touched)flush(k);});
+ for(let j=0;j<h;j++)for(let i=0;i<w;i++){const k=j*w+i;if(!den[k])continue;const x=x0+i*c,z=z0+j*c;let a=0;for(const u of[-12,0,12])for(const v of[-12,0,12])if(inCentre(x+u,z+v))a++;
+  d[k]=(num[k]/den[k]-base[k])*(1-smooth(FLAT,FLAT+FADE,gap[k]))*smooth(.1,.75,a/9)*smooth(0,12,Math.min(i,j,w-1-i,h-1-j)*c);}
+ const g=base.map((v,k)=>v+d[k]);
+ patch={I0,I1,J0,J1,at(x,z,tri){const fi=(x-x0)/c,fj=(z-z0)/c;if(fi<0||fj<0||fi>=w-1||fj>=h-1)return null;const i=fi|0,j=fj|0,a=fi-i,b=fj-j,q=j*w+i;
+  if(tri)return a+b<=1?g[q]+a*(g[q+1]-g[q])+b*(g[q+w]-g[q]):g[q+w+1]+(1-a)*(g[q+w]-g[q+w+1])+(1-b)*(g[q+1]-g[q+w+1]);
+  return(g[q]*(1-a)+g[q+1]*a)*(1-b)+(g[q+w]*(1-a)+g[q+w+1]*a)*b;}};
+ // drawn mesh: smooth slope of the big grid plus the slope of the levelling
+ const pos=new Float32Array(w*h*3),nrm=new Float32Array(w*h*3),sa=new Float32Array(w*h*2),sx=(i,j)=>(G[j*N+i+1]-G[j*N+i-1])/(2*cell),sz=(i,j)=>(G[(j+1)*N+i]-G[(j-1)*N+i])/(2*cell);
+ for(let j=0;j<h;j++)for(let i=0;i<w;i++){const k=j*w+i,x=x0+i*c,z=z0+j*c,I=I0+Math.min(I1-I0-1,i/K|0),J=J0+Math.min(J1-J0-1,j/K|0),a=i/K-(I-I0),b=j/K-(J-J0),mixf=f=>(f(I,J)*(1-a)+f(I+1,J)*a)*(1-b)+(f(I,J+1)*(1-a)+f(I+1,J+1)*a)*b;
+  const dx=mixf(sx)+(d[j*w+Math.min(w-1,i+1)]-d[j*w+Math.max(0,i-1)])/(2*c),dz=mixf(sz)+(d[Math.min(h-1,j+1)*w+i]-d[Math.max(0,j-1)*w+i])/(2*c),l=1/Math.hypot(dx,1,dz);
+  pos.set([x,g[k],z],k*3);nrm.set([-dx*l,l,-dz*l],k*3);sa[k*2]=landL(x,z,0);sa[k*2+1]=landL(x,z,1);}
+ const P=new THREE.BufferAttribute(pos,3),Nn=new THREE.BufferAttribute(nrm,3),A=new THREE.BufferAttribute(sa,2),T=66;
+ for(let tj=0;tj<h-1;tj+=T)for(let ti=0;ti<w-1;ti+=T){const ix=[],box=new THREE.Box3(),v=new THREE.Vector3();for(let j=tj;j<Math.min(h-1,tj+T);j++)for(let i=ti;i<Math.min(w-1,ti+T);i++){const q=j*w+i;ix.push(q,q+w,q+1,q+w,q+w+1,q+1);box.expandByPoint(v.fromArray(pos,q*3));}
+  const ge=new THREE.BufferGeometry();ge.setAttribute('position',P);ge.setAttribute('normal',Nn);ge.setAttribute('aSA',A);ge.setIndex(new THREE.BufferAttribute(new Uint32Array(ix),1));box.expandByScalar(c*2);ge.boundingBox=box;ge.boundingSphere=box.getBoundingSphere(new THREE.Sphere());const m=new THREE.Mesh(ge,landM);m.receiveShadow=true;S.add(m);}}
+landMesh(H,N,G,landL,8,patch);
 // far mountains (30 km) — sunk under the detailed area so they never poke through
 {const F=D.far,k=2,n=(F.n-1)*k+1,h=refine(F.grid,F.n,F.half,k,170,9,(x,z)=>smooth(H,H+900,Math.max(Math.abs(x),Math.abs(z)))),c=2*F.half/(n-1);
  const at=(x,z)=>{const fi=Math.max(0,Math.min(n-1.01,(x+F.half)/c)),fj=Math.max(0,Math.min(n-1.01,(z+F.half)/c)),i=fi|0,j=fj|0,a=fi-i,b=fj-j;return(h[j*n+i]*(1-a)+h[j*n+i+1]*a)*(1-b)+(h[j*n+n+i]*(1-a)+h[j*n+n+i+1]*a)*b;},L=bakeLight(at,F.half,161);
@@ -416,7 +448,8 @@ function addBuilding(poly,sat,filler,o={}){let a=area(poly);if(a>0)poly=poly.sli
  if(o.wall){wall=o.wall;floors=o.floors;}
  else if(!filler&&a>60&&r<0.45-dCore/2500){const q=sr();wall=q<.6?'brick':q<.85?'red':'block';floors=2+Math.floor(sr()*Math.min(3,a/50));}
  else{wall=sr()<.05?'blue':'metal';floors=sr()<.12?2:1;}
- const h=floors*2.7+(wall==='metal'?-.2:.3);const top=minY+h,bot=minY-1.5;
+ let h=floors*2.7+(wall==='metal'?-.2:.3);if(o.dense)h=Math.max(h,Math.max(...poly.map(q=>hAt(...q)))-minY+2.3);   // houses below a street still reach door height on that side
+ const top=minY+h,bot=minY-1.5;
  // roof type (rules from the photos): metal shacks mostly lean-to (mono-pitch), some gable; brick/block are flat
  let li=0,lb=0;for(let i=0;i<poly.length;i++){const q=poly[(i+1)%poly.length],L=Math.hypot(q[0]-poly[i][0],q[1]-poly[i][1]);if(L>lb){lb=L;li=i;}}
  const q0=poly[li],q1=poly[(li+1)%poly.length],ex=(q1[0]-q0[0])/lb,ez=(q1[1]-q0[1])/lb,nx=-ez,nz=ex;
@@ -453,10 +486,6 @@ function roofColor(){let r=sr(),i=0;while(i<ROOF_PAL.length-1&&r>ROOF_PAL[i][1])
 // ---------- town centre: houses stand wall to wall in street blocks (layout style from drone footage; positions of the added houses are guesses)
 let seed3=777;const br=()=>(seed3=(seed3*16807)%2147483647)/2147483647,bpick=a=>a[Math.floor(br()*a.length)];
 function inPoly(p,x,z){let c=false;for(let i=0,j=p.length-1;i<p.length;j=i++)if((p[i][1]>z)!==(p[j][1]>z)&&x<(p[j][0]-p[i][0])*(z-p[i][1])/(p[j][1]-p[i][1])+p[i][0])c=!c;return c;}
-// where the mapped town is already dense enough to count as the centre
-const CX0=-530,CZ0=-440,CW=700,CH=1260,inCentre=(()=>{const c=10,w=CW/c,h=CH/c,a=new Float32Array(w*h),d=new Float32Array(w*h);for(const p of D.b){let x=0,z=0;for(const q of p){x+=q[0]/p.length;z+=q[1]/p.length;}const i=Math.floor((x-CX0)/c),j=Math.floor((z-CZ0)/c);if(i>=0&&j>=0&&i<w&&j<h)a[j*w+i]+=Math.abs(area(p));}
- for(let j=0;j<h;j++)for(let i=0;i<w;i++){let v=0,n=0;for(let y=-2;y<=2;y++)for(let x=-2;x<=2;x++){if(i+x<0||j+y<0||i+x>=w||j+y>=h)continue;v+=a[(j+y)*w+i+x];n++;}d[j*w+i]=v/n/(c*c);}
- return(x,z)=>{const i=Math.floor((x-CX0)/c),j=Math.floor((z-CZ0)/c);return i>=0&&j>=0&&i<w&&j<h&&d[j*w+i]>.11;};})();
 // roofs from above: mostly blue-grey zinc, with red, yellow, white and a few green sheets in between
 const CITY_ROOF=[[.20,[.40,.46,.52]],[.18,[.33,.39,.45]],[.15,[.47,.52,.57]],[.10,[.27,.31,.36]],[.10,[.55,.57,.59]],[.07,[.80,.82,.84]],[.05,[.30,.24,.20]],[.045,[.40,.055,.06]],[.025,[.42,.17,.17]],[.035,[.55,.40,.09]],[.015,[.52,.20,.07]],[.015,[.12,.27,.24]]];
 function cityRoof(A){let r=br()*(A>130?.8:1),i=0;/* big halls stay zinc */while(i<CITY_ROOF.length-1&&r>CITY_ROOF[i][0])r-=CITY_ROOF[i++][0];const k=.88+br()*.24;return CITY_ROOF[i][1].map(v=>v*k);}
@@ -575,7 +604,7 @@ const roadNear=(()=>{const SG=10,segs={},sk=(x,z)=>Math.floor(x/SG)+','+Math.flo
 // ---------- paved streets of the centre: raised sidewalks and an open drain down the middle
 {const PAVED={tertiary:1,unclassified:1,residential:1,service:1},B=buckets.conc,SG=12,segs={},SIDE=1.4,UP=.15,wc=[.80,.79,.77],lip=[.40,.39,.375],slab=[.50,.49,.47],dark=[.13,.122,.108];
  // height of the drawn ground triangle, so thin strips do not sink in
- const gT=(x,z)=>{const fi=Math.max(0,Math.min(N-1.001,(x+H)/cell)),fj=Math.max(0,Math.min(N-1.001,(z+H)/cell)),i=fi|0,j=fj|0,a=fi-i,b=fj-j,q=j*N+i;return a+b<=1?G[q]+a*(G[q+1]-G[q])+b*(G[q+N]-G[q]):G[q+N+1]+(1-a)*(G[q+N]-G[q+N+1])+(1-b)*(G[q+1]-G[q+N+1]);};
+ const gT=(x,z)=>{const pv=patch.at(x,z,true);if(pv!==null)return pv;const fi=Math.max(0,Math.min(N-1.001,(x+H)/cell)),fj=Math.max(0,Math.min(N-1.001,(z+H)/cell)),i=fi|0,j=fj|0,a=fi-i,b=fj-j,q=j*N+i;return a+b<=1?G[q]+a*(G[q+1]-G[q])+b*(G[q+N]-G[q]):G[q+N+1]+(1-a)*(G[q+N]-G[q+N+1])+(1-b)*(G[q+1]-G[q+N+1]);};
  D.r.forEach(([k,p],ri)=>{const hw=(ROADW[k]??2)/2;for(let i=0;i<p.length-1;i++){const[a,b]=[p[i],p[i+1]],L=Math.hypot(b[0]-a[0],b[1]-a[1]);if(L<.01)continue;const s={a,b,hw,ri,dx:(b[0]-a[0])/L,dz:(b[1]-a[1])/L,L};
   for(let gx=Math.floor((Math.min(a[0],b[0])-6)/SG);gx<=Math.floor((Math.max(a[0],b[0])+6)/SG);gx++)for(let gz=Math.floor((Math.min(a[1],b[1])-6)/SG);gz<=Math.floor((Math.max(a[1],b[1])+6)/SG);gz++)(segs[gx+','+gz]??=[]).push(s);}});
  const edge=(x,z,ok)=>{let m=9;for(const s of segs[Math.floor(x/SG)+','+Math.floor(z/SG)]||[]){if(ok&&!ok(s))continue;const t=Math.max(0,Math.min(s.L,(x-s.a[0])*s.dx+(z-s.a[1])*s.dz));m=Math.min(m,Math.hypot(s.a[0]+s.dx*t-x,s.a[1]+s.dz*t-z)-s.hw);}return m;};
