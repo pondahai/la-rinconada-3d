@@ -274,7 +274,10 @@ const calm=(()=>{const n=241,c=25,d=new Float32Array(n*n).fill(1e9),put=(x,z)=>{
  for(let j=0;j<n;j++)for(let i=0;i<n;i++){const k=j*n+i;if(i)r(k,k-1,25);if(j){r(k,k-n,25);if(i)r(k,k-n-1,35);if(i<n-1)r(k,k-n+1,35);}}
  for(let j=n-1;j>=0;j--)for(let i=n-1;i>=0;i--){const k=j*n+i;if(i<n-1)r(k,k+1,25);if(j<n-1){r(k,k+n,25);if(i<n-1)r(k,k+n+1,35);if(i)r(k,k+n-1,35);}}
  return(x,z)=>{const fi=Math.max(0,Math.min(n-1.01,(x+H)/c)),fj=Math.max(0,Math.min(n-1.01,(z+H)/c)),i=fi|0,j=fj|0,a=fi-i,b=fj-j;return(d[j*n+i]*(1-a)+d[j*n+i+1]*a)*(1-b)+(d[j*n+n+i]*(1-a)+d[j*n+n+i+1]*a)*b;};})();
-G=refine(G,N,H,2,46,1.9,(x,z)=>smooth(35,170,calm(x,z))*smooth(0,120,H-Math.max(Math.abs(x),Math.abs(z))));N=(N-1)*2+1;cell=2*H/(N-1);
+// where the ice is, read off matched photos and video frames: one glacier north of town (reaches down to ~5,080 m), while the hill right behind the town
+// (La Bella Durmiente) and the western spur stay bare up to their tops. Same formula as in the ground shader below.
+const glacierAt=(x,z,y)=>{const hill=smooth(-1230,-1040,z)*(1-smooth(1650,2050,x)),west=(1-smooth(-640,-190,x))*smooth(-1850,-1650,z);return(1-hill)*(1-west)*smooth(5060,5130,y+BASE);};
+G=refine(G,N,H,2,46,1.9,(x,z,y)=>(1-.72*glacierAt(x,z,y))*smooth(35,170,calm(x,z))*smooth(0,120,H-Math.max(Math.abs(x),Math.abs(z))));N=(N-1)*2+1;cell=2*H/(N-1);
 // lakes: level the shore and dig the bed, so the water no longer floats over a slope
 const lakes=D.w.filter(([k])=>k!=='line').map(([,p])=>{const hs=p.map(([x,z])=>hAt(x,z)).sort((a,b)=>a-b);return{p,y:hs[hs.length>>2]};});
 for(const{p,y}of lakes){let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9;for(const[x,z]of p){x0=Math.min(x0,x);x1=Math.max(x1,x);z0=Math.min(z0,z);z1=Math.max(z1,z);}
@@ -340,14 +343,21 @@ vec4 nz(vec2 p){return texture2D(uNoise,p);}`)
  vec2 dn=(n3.ba-.5)*.75+(n4.ba-.5)*.35+(gr.ba-.5)*.95*(1.-mount*.4);vec2 dm=(n2.ba-.5)*1.5*mount+(g2.ba-.5)*.9*mount;
  lN+=vec3(dn.x+dm.y,0.,dn.y+dm.x)*vec3(1.,1.,1.);lN+=vec3(cl.b-.5,(st2-.5)*.32,cl.a-.5)*1.7*cliff;
  // snow line: ragged, lower on the shaded (south) side, bare on steep ledges
- float sa=alt-5165.+(n1.r-.5)*140.+(n2.r-.5)*85.+(n3.r-.5)*22.+gN.z*55.;
- float sn=smoothstep(0.,26.,sa),ledge=smoothstep(.20,.33,sl+(cl.r-.5)*.24+(st2-.55)*.20-smoothstep(20.,260.,sa)*.13);sn*=1.-ledge;
+ float wob=(n1.g-.5)*260.+(n2.r-.5)*90.,near=1.-smoothstep(2500.,3000.,max(abs(P.x),abs(P.z)));
+ float hill=smoothstep(-1230.,-1040.,P.z+wob*.5)*(1.-smoothstep(1650.,2050.,P.x+wob))*near,west=(1.-smoothstep(-640.,-190.,P.x+wob*1.1+(alt-5200.)*.6))*smoothstep(-1850.,-1650.,P.z+wob*.4)*near;
+ float bare=max(hill,west),gl=(1.-bare)*near*(1.-smoothstep(1500.,1950.,P.x)),line=mix(mix(mix(5165.,5290.,near),5085.,gl),5430.,bare);
+ float sa=alt-line+((n1.r-.5)*140.+(n2.r-.5)*85.)*(1.-gl*.55)+(n3.r-.5)*22.+gN.z*55.*(1.-gl);
+ // bare hills are dark brown scree and rock, not pale dirt
+ float dark=near*(1.-smoothstep(.15,.55,town))*max(smoothstep(5045.,5125.,alt+wob*.12),smoothstep(.05,.13,sl));col=mix(col,col*vec3(.24,.21,.205),dark*.94);
+ float steep=sl+(cl.r-.5)*.20+(st2-.55)*.16,sn=smoothstep(0.,26.,sa),ledge=mix(smoothstep(.20,.33,steep+(n2.g-.5)*.04-smoothstep(20.,260.,sa)*.13),smoothstep(.355,.40,steep+(n1.b-.5)*.20+(n3.g-.5)*.10)*(1.-.8*smoothstep(.47,.66,st2*.45+n2.a*.3+n3.r*.25)),gl);sn*=1.-ledge;
  sn=max(sn,smoothstep(-95.,-20.,sa)*smoothstep(.58,.70,nz(P.zx/71.+n2.gr*.4).r*.55+n2.r*.25+n1.g*.2)*(1.-ledge)*.9*(1.-town));
- // glacier: crevasses run across the slope, broken ice shows blue
- float ice=sn*smoothstep(10.,60.,sa)*(1.-smoothstep(190.,420.,sa))*smoothstep(.02,.07,sl);
- float cre=nz(vec2(dot(P.xz,vec2(.0040,.0031)),(P.y+(n2.r-.5)*34.)/52.)).g*.6+n2.g*.4,crack=smoothstep(.55,.70,cre)*ice;
- vec3 snowC=mix(vec3(.72,.77,.84),vec3(.83,.86,.90),n3.r);snowC=mix(snowC,vec3(.55,.70,.80),ice*.35*n2.r);snowC=mix(snowC,vec3(.16,.34,.47),crack*.75);snowC=mix(snowC,vec3(.36,.36,.36),ice*smoothstep(45.,5.,sa)*.5*n3.r);
- vec3 sN=normalize(gN+vec3((n3.b-.5)*.30+(n2.a-.5)*1.1,0.,(n3.a-.5)*.30+(n2.b-.5)*1.1)+vec3((cl.b-.5),(cre-.5)*.9,(cl.a-.5))*ice*1.1);
+ // glacier: smooth snow fields broken by ice falls, where cracks run across the slope and show grey-blue
+ vec3 dX=dFdx(P),dY=dFdy(P);vec3 snowC=vec3(0.),sN=gN;
+ if(sn>.002){float ice=sn*max(gl,.35)*smoothstep(.015,.06,sl),fall=ice*smoothstep(.42,.80,textureGrad(uNoise,P.zx/620.+.13,dX.zx/620.,dY.zx/620.).g*.65+n2.b*.15+smoothstep(.06,.16,sl)*.22+smoothstep(130.,10.,sa)*.12);
+ float cw=(n2.r-.5)*46.+(n3.g-.5)*7.,c1a=textureGrad(uNoise,vec2(dot(P.xz,vec2(.0052,.0044)),(P.y+cw)/64.),vec2(dot(dX.xz,vec2(.0052,.0044)),dX.y/64.),vec2(dot(dY.xz,vec2(.0052,.0044)),dY.y/64.)).g,c2a=textureGrad(uNoise,vec2(dot(P.xz,vec2(.013,.011)),(P.y+cw*1.6)/21.),vec2(dot(dX.xz,vec2(.013,.011)),dX.y/21.),vec2(dot(dY.xz,vec2(.013,.011)),dY.y/21.)).r;
+ float crack=(1.-smoothstep(.0,.022,abs(c1a-.5)))*.8+(1.-smoothstep(.0,.05,abs(c2a-.52)))*.5;crack=min(1.,crack)*fall;
+ snowC=mix(vec3(.60,.67,.78),vec3(.75,.79,.86),n3.r*.5+n2.g*.5);snowC=mix(snowC,vec3(.46,.58,.71),fall*(.18+.5*smoothstep(.44,.60,c2a*.6+n3.g*.4)));snowC=mix(snowC,vec3(.25,.35,.45),min(1.,crack*1.3)*.6);snowC=mix(snowC,vec3(.34,.33,.32),ice*smoothstep(38.,2.,sa)*.6*n3.r);
+ vec2 bg=textureGrad(uNoise,P.xz/310.,dX.xz/310.,dY.xz/310.).ba-.5;sN=normalize(gN+vec3((n3.b-.5)*.22+(n2.a-.5)*.75,0.,(n3.a-.5)*.22+(n2.b-.5)*.75)+vec3((cl.b-.5)*.8,(c1a-.5)*2.4+(c2a-.5)*1.4,(cl.a-.5)*.8)*fall+vec3(bg.x,0.,bg.y)*1.5*ice);}
  col=mix(col,snowC,sn);lN=mix(lN,sN,sn);land_r=mix(1.,.62,sn);
  // roads: trodden dirt with ragged edges, wheel ruts, and puddles where the ground is low
  vec2 rd=vec2(1.,0.);if(max(abs(P.x),abs(P.z))<1396.)rd=texture2D(uRoad,P.xz/2800.+.5).rg;else if(max(abs(P.x),abs(P.z))<2990.)rd=texture2D(uRoad2,P.xz/6000.+.5).rg;
