@@ -448,7 +448,9 @@ function addBuilding(poly,sat,filler,o={}){let a=area(poly);if(a>0)poly=poly.sli
  if(o.wall){wall=o.wall;floors=o.floors;}
  else if(!filler&&a>60&&r<0.45-dCore/2500){const q=sr();wall=q<.6?'brick':q<.85?'red':'block';floors=2+Math.floor(sr()*Math.min(3,a/50));}
  else{wall=sr()<.05?'blue':'metal';floors=sr()<.12?2:1;}
- let h=floors*2.7+(wall==='metal'?-.2:.3);if(o.dense)h=Math.max(h,Math.max(...poly.map(q=>hAt(...q)))-minY+2.3);   // houses below a street still reach door height on that side
+ let h=floors*2.7+(wall==='metal'?-.2:.3);{let g=-1e9;   // on slopes the walls reach door height on the uphill side too
+  for(let i=0;i<poly.length;i++){const p=poly[i],q=poly[(i+1)%poly.length],l=Math.hypot(q[0]-p[0],q[1]-p[1])||1,m=Math.max(2,Math.ceil(l/4));for(let k=0;k<=m;k++)for(const e of[.1,1.5])g=Math.max(g,hAt(p[0]+(q[0]-p[0])*k/m-(q[1]-p[1])/l*e,p[1]+(q[1]-p[1])*k/m+(q[0]-p[0])/l*e));}
+  h=Math.max(h,g-minY+2.7);}
  const top=minY+h,bot=minY-1.5;
  // roof type (rules from the photos): metal shacks mostly lean-to (mono-pitch), some gable; brick/block are flat
  let li=0,lb=0;for(let i=0;i<poly.length;i++){const q=poly[(i+1)%poly.length],L=Math.hypot(q[0]-poly[i][0],q[1]-poly[i][1]);if(L>lb){lb=L;li=i;}}
@@ -575,10 +577,12 @@ const roadNear=(()=>{const SG=10,segs={},sk=(x,z)=>Math.floor(x/SG)+','+Math.flo
    if(roofAt(mx+ox*.3,mz+oz*.3)>-Infinity){ox=-ox;oz=-oz;}            // make the normal point outwards
    if(roofAt(mx+ox*1.2,mz+oz*1.2)>-Infinity)continue;                 // wall hidden by a neighbour
    if(roadDist(mx+ox*2,mz+oz*2)>6)continue;used++;f.shop.push(i);
-   const g0=Math.max(hAt(mx,mz),f.minY);const w=Math.min(L*.8,5),h0=mx-tx*w/2,h1=mz-tz*w/2,e0=mx+tx*w/2,e1=mz+tz*w/2;
+   const w=Math.min(L*.8,5),span=[-.5,0,.5].map(k=>[mx+tx*w*k,mz+tz*w*k]),g0=Math.max(f.minY,...span.map(q=>hAt(...q))),
+    wt=Math.min(...span.map(q=>f.ry(...q)))-g0,low=wt<4.35,   // wall height here; signs and awnings must stay attached to it
+   h0=mx-tx*w/2,h1=mz-tz*w/2,e0=mx+tx*w/2,e1=mz+tz*w/2;
    const o=.06;
    // awning: corrugated sheet sloping out 1.4 m from 2.5 m to 2.15 m, with a short front valance
-   if(sr()<.75){const aw=Math.min(L*.9,6),A=[mx-tx*aw/2,mz-tz*aw/2],B=[mx+tx*aw/2,mz+tz*aw/2],out=1.4,y0=g0+2.5,y1=g0+2.15,c=awnCols[Math.floor(sr()*awnCols.length)];
+   if(sr()<.75){const aw=Math.min(L*.9,6),A=[mx-tx*aw/2,mz-tz*aw/2],B=[mx+tx*aw/2,mz+tz*aw/2],out=1.4,y0=g0+Math.min(2.5,low?wt-.42:9),y1=y0-.35,c=awnCols[Math.floor(sr()*awnCols.length)];
     quad(aP,null,[A[0]+ox*o,y0,A[1]+oz*o],[B[0]+ox*o,y0,B[1]+oz*o],[B[0]+ox*out,y1,B[1]+oz*out],[A[0]+ox*out,y1,A[1]+oz*out]);
     quad(aP,null,[A[0]+ox*out,y1,A[1]+oz*out],[B[0]+ox*out,y1,B[1]+oz*out],[B[0]+ox*out,y1-.25,B[1]+oz*out],[A[0]+ox*out,y1-.25,A[1]+oz*out]);
     for(let k=0;k<12;k++)aC.push(...c);nA++;
@@ -586,11 +590,11 @@ const roadNear=(()=>{const SG=10,segs={},sk=(x,z)=>Math.floor(x/SG)+','+Math.flo
     for(const P of[A,B]){const px=P[0]+ox*(out-.1),pz=P[1]+oz*(out-.1);quad(aP,null,[px-.05,g0-.3,pz],[px+.05,g0-.3,pz],[px+.05,y1,pz],[px-.05,y1,pz]);quad(aP,null,[px,g0-.3,pz-.05],[px,g0-.3,pz+.05],[px,y1,pz+.05],[px,y1,pz-.05]);for(let k=0;k<12;k++)aC.push(.35,.33,.3);}}
    // flat sign board above the awning
    const id=Math.floor(sr()*32),u0=(id%4)/4,v0=1-(Math.floor(id/4)+1)/8,uv=(tx*oz-tz*ox)>=0?[u0,v0,u0+.25,v0+.125]:[u0+.25,v0,u0,v0+.125]; // never mirrored when seen from the street
-   const bw=Math.min(w,3.6),bh=bw/2.2,by=g0+2.65,A=[mx-tx*bw/2,mz-tz*bw/2],B=[mx+tx*bw/2,mz+tz*bw/2],oo=f.solid?.1:.32;
+   const bw=Math.min(w,low?2.1:3.6),bh=bw/2.2,by=low?g0+Math.max(wt-bh*.45,Math.min(2.65,wt-bh)):g0+2.65,A=[mx-tx*bw/2,mz-tz*bw/2],B=[mx+tx*bw/2,mz+tz*bw/2],oo=f.solid?.1:.32;
    quad(sP,sU,[A[0]+ox*oo,by,A[1]+oz*oo],[B[0]+ox*oo,by,B[1]+oz*oo],[B[0]+ox*oo,by+bh,B[1]+oz*oo],[A[0]+ox*oo,by+bh,A[1]+oz*oo],uv);nS++;
    {const ob=oo-.03,e=[u0+.012,v0+.004,u0+.02,v0+.006];quad(sP,sU,[A[0]+ox*ob,by,A[1]+oz*ob],[B[0]+ox*ob,by,B[1]+oz*ob],[B[0]+ox*ob,by+bh,B[1]+oz*ob],[A[0]+ox*ob,by+bh,A[1]+oz*ob],e);}   // plain back, no mirrored letters
    // sometimes a blade sign sticking out from the wall, readable from down the street
-   if(sr()<.35){const id2=Math.floor(sr()*32),u=(id2%4)/4,v=1-(Math.floor(id2/4)+1)/8,uv2=[u,v,u+.25,v+.125];const bx=mx+tx*(w/2-.2),bz=mz+tz*(w/2-.2),yy=g0+3.4+sr()*1.5;
+   if(sr()<.35){const id2=Math.floor(sr()*32),u=(id2%4)/4,v=1-(Math.floor(id2/4)+1)/8,uv2=[u,v,u+.25,v+.125];const bx=mx+tx*(w/2-.2),bz=mz+tz*(w/2-.2),yy=Math.min(g0+3.4+sr()*1.5,g0+wt-.6);if(yy<g0+2.5)continue;
     // one face per side, each with its own lettering direction, so it reads correctly from both ends of the street
     const right=ox*tz-oz*tx>0;for(const sd of[1,-1]){const kx=tx*.02*sd,kz=tz*.02*sd,U=(sd>0)===right?uv2:[uv2[2],uv2[1],uv2[0],uv2[3]];
      quad(sP,sU,[bx+ox*.15+kx,yy,bz+oz*.15+kz],[bx+ox*1.35+kx,yy,bz+oz*1.35+kz],[bx+ox*1.35+kx,yy+.55,bz+oz*1.35+kz],[bx+ox*.15+kx,yy+.55,bz+oz*.15+kz],U);}nS++;}

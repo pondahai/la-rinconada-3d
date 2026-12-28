@@ -20,7 +20,7 @@
 
 ### 畫面改進前後
 
-左邊是最初的版本，右邊是現在的版本。各階段的對比圖在 [`screenshots/compare/`](screenshots/compare/)：[光影](screenshots/compare/1-lighting.jpg)、[雪山地面](screenshots/compare/2-mountains-ground.jpg)、[房屋](screenshots/compare/3-buildings.jpg)、[街區密度](screenshots/compare/4-town-blocks.jpg)、[市區街道](screenshots/compare/5-streets.jpg)、[路面整平](screenshots/compare/6-level-streets.jpg)。
+左邊是最初的版本，右邊是現在的版本。各階段的對比圖在 [`screenshots/compare/`](screenshots/compare/)：[光影](screenshots/compare/1-lighting.jpg)、[雪山地面](screenshots/compare/2-mountains-ground.jpg)、[房屋](screenshots/compare/3-buildings.jpg)、[街區密度](screenshots/compare/4-town-blocks.jpg)、[市區街道](screenshots/compare/5-streets.jpg)、[路面整平](screenshots/compare/6-level-streets.jpg)。另有[實景照片和場景的同角度對照](screenshots/compare/7-photo-match.jpg)（上方照片：Hildegard Willer，CC BY-SA 4.0，這張對照圖同樣以 CC BY-SA 4.0 授權；下方照片：CC0）。
 
 ![改進前後對比](screenshots/compare/0-before-after.jpg)
 
