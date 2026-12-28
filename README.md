@@ -20,7 +20,7 @@
 
 ### 畫面改進前後
 
-左邊是最初的版本，右邊是現在的版本。各階段的對比圖在 [`screenshots/compare/`](screenshots/compare/)：[光影](screenshots/compare/1-lighting.jpg)、[雪山地面](screenshots/compare/2-mountains-ground.jpg)、[房屋](screenshots/compare/3-buildings.jpg)、[街區密度](screenshots/compare/4-town-blocks.jpg)、[市區街道](screenshots/compare/5-streets.jpg)、[路面整平](screenshots/compare/6-level-streets.jpg)。另有[實景照片和場景的同角度對照](screenshots/compare/7-photo-match.jpg)，以及照照片調整[房屋](screenshots/compare/8-houses-like-photos.jpg)和[雪山](screenshots/compare/9-glacier-like-photos.jpg)的前後對比（照片：Hildegard Willer，CC BY-SA 4.0，以及一張 CC0 照片；這三張對照圖同樣以 CC BY-SA 4.0 授權）。
+左邊是最初的版本，右邊是現在的版本。各階段的對比圖在 [`screenshots/compare/`](screenshots/compare/)：[光影](screenshots/compare/1-lighting.jpg)、[雪山地面](screenshots/compare/2-mountains-ground.jpg)、[房屋](screenshots/compare/3-buildings.jpg)、[街區密度](screenshots/compare/4-town-blocks.jpg)、[市區街道](screenshots/compare/5-streets.jpg)、[路面整平](screenshots/compare/6-level-streets.jpg)。另有[實景照片和場景的同角度對照](screenshots/compare/7-photo-match.jpg)，以及照照片調整[房屋](screenshots/compare/8-houses-like-photos.jpg)、[雪山](screenshots/compare/9-glacier-like-photos.jpg)和[市區](screenshots/compare/10-town-like-video.jpg)的前後對比（照片：Hildegard Willer，CC BY-SA 4.0，以及一張 CC0 照片；這四張對照圖同樣以 CC BY-SA 4.0 授權）。
 
 ![改進前後對比](screenshots/compare/0-before-after.jpg)
 
@@ -51,7 +51,7 @@ https://pondahai.github.io/la-rinconada-3d/
 - **光影**：天空有雲和太陽光暈，環境光和反光都取自天空。陰影分三層，近處精細、遠處涵蓋全鎮，牆腳和屋簷下有自然的暗角。
 - **地形**：小鎮周圍 6 × 6 公里的細緻地形，外圍再加上 30 公里的遠山。鎮北邊是一整片冰川，往下延伸到海拔約 5,080 公尺，只有陡壁露出岩石；緊鄰小鎮的山（La Bella Durmiente）則是沒有雪的深褐色碎石坡。
 - **地面**：碎石、乾草、車轍、水窪和散落的石頭，土路自然融入地面。
-- **建築**：開放地圖上的 4,530 棟真實房屋，再由程式補上約 8,500 間。市中心的房子沿著街道一間貼一間排成連續街區；山坡上多是單層的銀色小鐵皮屋，彼此留有縫隙和彎曲的巷弄；外圍只有零星幾間。
+- **建築**：開放地圖上的 4,530 棟真實房屋，再由程式補上約 8,900 間。市中心的房子沿著街道一間貼一間排成連續街區；山坡上多是單層的銀色小鐵皮屋，彼此留有縫隙和彎曲的巷弄；外圍只有零星幾間。磚樓集中在鎮中央，屋頂以灰藍色鐵皮為主，分布參考空拍影片。
 - **外觀**：銀色鐵皮屋、紅磚樓、木板樓、水泥磚樓、藍色鐵皮。屋頂有平頂、單斜和人字頂。有門窗、屋簷、鏽痕、牆腳泥漬、水泥樑柱，部分磚樓還沒完工，露出鋼筋。市中心的屋頂以藍灰色鐵皮為主，夾雜紅、黃、白、綠色。
 - **雜物**：屋頂的水塔、壓鐵皮的石頭、煙囪和曬衣繩，門口的藍色水桶。
 - **市區街道**：市中心的車道是有裂縫的水泥路，中央有排水溝，兩旁有墊高的人行道，店面多為藍色鐵捲門；外圍和山坡仍是土路。
