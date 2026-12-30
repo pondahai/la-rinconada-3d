@@ -20,7 +20,7 @@
 
 ### 畫面改進前後
 
-左邊是最初的版本，右邊是現在的版本。各階段的對比圖在 [`screenshots/compare/`](screenshots/compare/)：[光影](screenshots/compare/1-lighting.jpg)、[雪山地面](screenshots/compare/2-mountains-ground.jpg)、[房屋](screenshots/compare/3-buildings.jpg)、[街區密度](screenshots/compare/4-town-blocks.jpg)、[市區街道](screenshots/compare/5-streets.jpg)、[路面整平](screenshots/compare/6-level-streets.jpg)。另有[實景照片和場景的同角度對照](screenshots/compare/7-photo-match.jpg)，以及照照片調整[房屋](screenshots/compare/8-houses-like-photos.jpg)、[雪山](screenshots/compare/9-glacier-like-photos.jpg)和[市區](screenshots/compare/10-town-like-video.jpg)的前後對比（照片：Hildegard Willer，CC BY-SA 4.0，以及一張 CC0 照片；這四張對照圖同樣以 CC BY-SA 4.0 授權）。
+左邊是最初的版本，右邊是現在的版本。各階段的對比圖在 [`screenshots/compare/`](screenshots/compare/)：[光影](screenshots/compare/1-lighting.jpg)、[雪山地面](screenshots/compare/2-mountains-ground.jpg)、[房屋](screenshots/compare/3-buildings.jpg)、[街區密度](screenshots/compare/4-town-blocks.jpg)、[市區街道](screenshots/compare/5-streets.jpg)、[路面整平](screenshots/compare/6-level-streets.jpg)、[街景](screenshots/compare/11-street-life.jpg)。另有[實景照片和場景的同角度對照](screenshots/compare/7-photo-match.jpg)，以及照照片調整[房屋](screenshots/compare/8-houses-like-photos.jpg)、[雪山](screenshots/compare/9-glacier-like-photos.jpg)和[市區](screenshots/compare/10-town-like-video.jpg)的前後對比（照片：Hildegard Willer，CC BY-SA 4.0，以及一張 CC0 照片；這四張對照圖同樣以 CC BY-SA 4.0 授權）。
 
 ![改進前後對比](screenshots/compare/0-before-after.jpg)
 
@@ -56,6 +56,7 @@ https://pondahai.github.io/la-rinconada-3d/
 - **雜物**：屋頂的水塔、壓鐵皮的石頭、煙囪和曬衣繩，門口的藍色水桶。
 - **市區街道**：市中心的車道是有裂縫的水泥路，中央有排水溝，兩旁有墊高的人行道，店面多為藍色鐵捲門；外圍和山坡仍是土路。
 - **街景**：面向道路的店家有遮雨棚和西班牙文招牌，另外有電線桿、電線和綠色人工草皮足球場。
+- **攤位和電線**：店門前有塑膠布棚、擺貨的木桌、瓦斯桶、木箱、布袋和吊掛的衣服，牆上和電線桿上貼著海報，頭上是雜亂的電線。物品種類參考實景影片，位置由程式安排；攤位會擋住人，不能直接穿過。
 - **天氣**：晴天、陰天、飄雪三種，切換時會慢慢轉換。下雪時地面、道路、屋頂和遮雨棚會慢慢積雪（約 45 秒積滿），停雪後會慢慢融化，晴天融得比較快。
 
 ## 哪些是真實資料、哪些是推估
@@ -70,7 +71,8 @@ https://pondahai.github.io/la-rinconada-3d/
 | 哪些街道鋪水泥、排水溝和人行道的位置 | 程式推測，樣式參考當地影片 |
 | 補上的房屋（市中心街區和外圍鐵皮屋） | 程式推測位置，不是真實資料；街區樣式參考當地的空拍影片 |
 | 門窗、水泥樑柱、屋頂雜物 | 程式隨機產生，不是逐棟真實外觀 |
-| 招牌、遮雨棚 | 自行設計，店名為一般店家類型，非真實商家 |
+| 招牌、遮雨棚、直式布條、海報 | 自行設計，店名為一般店家類型，非真實商家 |
+| 攤位、貨物、垃圾、電線的走法 | 種類參考當地影片，位置由程式隨機安排 |
 
 ## 授權與發行前待辦
 
